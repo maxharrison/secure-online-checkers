@@ -2,6 +2,7 @@ module Valid where
 
 import Types (Board, Player(..), Coordinate, Move)
 import Utils (piece, size, king, startBoard, next, getCoordinatesBetween, diagonalDistance)
+import Move (jump)
 
 
 
@@ -54,8 +55,9 @@ validKing b p (c1, c2) =
 
 canJump :: Board -> Player -> Move -> Bool
 canJump b p m =
-    diagonalDistance m == 2 &&
-    isPieceBetweenOtherPlayer b p m
+    (diagonalDistance m == 2 &&
+    isPieceBetweenOtherPlayer b p m) 
+
 
 
 valid :: Board -> Player -> Move -> Bool
