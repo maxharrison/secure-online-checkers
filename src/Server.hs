@@ -1,7 +1,46 @@
+module Server where
+
 import Network.Socket
 import System.IO
-import Parsers
-import Control.Applicative
+import Control.Concurrent
+
+
+
+main :: IO ()
+main = do
+    sock <- socket AF_INET Stream 0    -- create socket
+    setSocketOption sock ReuseAddr 1   -- make socket immediately reusable - eases debugging.
+    bind sock (SockAddrInet 4242 iNADDR_ANY)   -- listen on TCP port 4242.
+    listen sock 2                              -- set a max of 2 queued connections
+    mainLoop sock                              -- unimplemented
+
+mainLoop :: Socket -> IO ()
+mainLoop sock = do
+    conn <- accept sock
+    forkIO (runConn conn)   -- split off each connection into its own thread
+    mainLoop sock
+
+runConn :: (Socket, SockAddr) -> IO ()
+runConn (sock, _) = do
+    hdl <- socketToHandle sock ReadWriteMode
+    hSetBuffering hdl NoBuffering
+    hPutStrLn hdl "Hello!"
+    hClose hdl
+
+
+
+-- Control.Concurrent.Chan takes care of all the messaging between threads for us
+
+
+
+
+
+
+
+
+
+
+
 
 data Player = W | B
     deriving (Show, Eq)
@@ -33,7 +72,7 @@ data Command =
 -- server msg to 2: moved b 0 2 1 3
 -- 2 msg to server: accepted moved
 
-
+{- 
 
 parseCoordinate :: Parser Coordinate
 parseCoordinate = do
@@ -67,47 +106,15 @@ parseAccepted = do
 parseCommand :: Parser Command
 parseCommand = parseMove
            <|> parseStart
-           <|> parseAccepted
+           <|> parseAccepted -}
 
 
-run :: String -> IO ()
+{- run :: String -> IO ()
 run text = do
     let result = parse parseCommand text
     case (result) of
         []        -> putStrLn "Nothing"
         otherwise -> putStrLn $ (show . fst . head) result
+ -}
 
 
-
-
-
-
-port :: PortNumber
-port = 4500
-
-talk :: Handle -> IO ()
-talk connectionHandle = do
-    hPutStrLn connectionHandle "Hello!"
-    response <- hGetLine connectionHandle
-    putStrLn $ "Message received: " ++ response
-    if response == "quit"
-        then do hClose connectionHandle
-                return ()
-        else do talk connectionHandle
-
-
-main :: IO ()
-main = do
-    -- Following this: dev.to/leandronsp/a-crud-journey-in-haskell-part-ii-socket-programming-2po1
-    socket <- socket AF_INET Stream 0
-    bind socket (SockAddrInet port 0)
-    listen socket 2
-    putStrLn $ "Listening on port " ++ show port ++ "..."
-
-    -- the server will keep blocked on this line until a new TCP connection is made
-
-    (connection, address) <- accept socket
-    putStrLn $ "New connection accepted at " ++ show address
-    connectionHandle <- socketToHandle connection ReadWriteMode
-
-    talk connectionHandle
