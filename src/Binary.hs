@@ -54,6 +54,34 @@ getIndexes :: [Int] -> [a] -> [a]
 getIndexes [] _ = []
 getIndexes (n:ns) xs = xs !! n : getIndexes ns xs
 
+stringToBinary :: String -> Binary
+stringToBinary = concatMap charToBinary
+
+binaryToString :: Binary -> String
+binaryToString = map binaryToChar . group 8
+
+
+charToBinary :: Char -> Binary
+charToBinary = pad 8 . intToBinary . ord
+
+binaryToChar :: Binary -> Char
+binaryToChar = chr . binaryToInt
+
+
+{- stringToBinary :: String -> Binary
+stringToBinary = concatMap charToBinary
+
+charToBinary :: Char -> Binary
+charToBinary c = (pad 8) $ reverse $ go (ord c) []
+  where
+    go 0 acc = acc
+    go n acc = go (n `div` 2) ((n `mod` 2 == 1) : acc)
+
+binaryToChar :: [Bool] -> Char
+binaryToChar bs = chr $ go $ reverse $ (pad 8) bs
+  where
+    go [] = 0
+    go (b:bs) = (if b then 1 else 0) + 2 * go bs -}
 
 
 ----------------------------------------------------------------
